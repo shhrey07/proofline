@@ -1,0 +1,16 @@
+{
+  "vulns": [
+    {
+      "id": "EXAMPLE-OVF-001",
+      "affected": [
+        {
+          "package": {
+            "ecosystem": "PyPI",
+            "name": "example-lib"
+          },
+          "versions": ["1.2.2", "1.2.3"]
+        }
+      ]
+    }
+  ]
+}

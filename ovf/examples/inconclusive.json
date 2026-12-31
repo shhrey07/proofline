@@ -1,0 +1,42 @@
+{
+  "ovfVersion": "0.1",
+  "recordId": "urn:uuid:7b23e923-4d7f-46bd-87e6-49651a47e921",
+  "createdAt": "2026-12-31T12:00:00Z",
+  "subject": {
+    "vulnerabilityId": "EXAMPLE-OVF-001",
+    "package": {
+      "name": "example-lib",
+      "ecosystem": "PyPI",
+      "purl": "pkg:pypi/example-lib@1.2.3"
+    },
+    "version": "1.2.3",
+    "vulnerableSymbol": "example_lib.parse_input",
+    "sourceRevision": "example-fixture-v1"
+  },
+  "assessment": {
+    "dependencyMatch": "matched",
+    "reachability": {
+      "status": "inconclusive",
+      "method": "python-import-and-call-graph-prototype",
+      "evidence": [
+        {
+          "kind": "static_analysis",
+          "summary": "The package is present, but dynamic dispatch and framework callbacks were outside this analysis method's coverage."
+        }
+      ],
+      "limitations": [
+        "No runtime trace was collected.",
+        "Framework callback coverage is not implemented."
+      ]
+    },
+    "verification": {
+      "status": "not_attempted",
+      "evidence": [],
+      "limitations": ["No local reproduction harness is available for this illustrative record."]
+    }
+  },
+  "producer": {
+    "name": "proofline-example",
+    "version": "0.1.0"
+  }
+}

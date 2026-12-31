@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://proofline.dev/ovf/0.1/schema.json",
+  "title": "Open Verification Format (OVF) record",
+  "description": "Draft record for evidence about one vulnerability in one component context. Reachability and verification are independent claims.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ovfVersion", "recordId", "createdAt", "subject", "assessment"],
+  "properties": {
+    "ovfVersion": { "const": "0.1" },
+    "recordId": { "type": "string", "minLength": 1 },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vulnerabilityId", "package", "version"],
+      "properties": {
+        "vulnerabilityId": { "type": "string", "minLength": 1 },
+        "package": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "ecosystem"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "ecosystem": { "type": "string", "minLength": 1 },
+            "purl": { "type": "string", "minLength": 1 }
+          }
+        },
+        "version": { "type": "string", "minLength": 1 },
+        "vulnerableSymbol": { "type": "string", "minLength": 1 },
+        "sourceRevision": { "type": "string", "minLength": 1 }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dependencyMatch", "reachability", "verification"],
+      "properties": {
+        "dependencyMatch": {
+          "type": "string",
+          "enum": ["matched", "not_affected", "unknown"]
+        },
+        "reachability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "evidence"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["reachable", "unreachable", "inconclusive", "not_assessed"]
+            },
+            "method": { "type": "string", "minLength": 1 },
+            "evidence": { "$ref": "#/$defs/evidenceList" },
+            "limitations": { "type": "array", "items": { "type": "string" } }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "status": { "const": "not_assessed" } }, "required": ["status"] },
+              "else": {
+                "required": ["method"],
+                "properties": { "evidence": { "minItems": 1 } }
+              }
+            }
+          ]
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "evidence"],
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": ["confirmed", "not_reproduced", "inconclusive", "not_attempted"]
+            },
+            "method": { "type": "string", "minLength": 1 },
+            "evidence": { "$ref": "#/$defs/evidenceList" },
+            "testReference": { "type": "string", "minLength": 1 },
+            "environment": { "type": "string", "minLength": 1 },
+            "prerequisites": { "type": "array", "items": { "type": "string" } },
+            "repeatable": { "type": "boolean" },
+            "limitations": { "type": "array", "items": { "type": "string" } }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "status": { "const": "not_attempted" } }, "required": ["status"] },
+              "else": {
+                "required": ["method"],
+                "properties": { "evidence": { "minItems": 1 } }
+              }
+            },
+            {
+              "if": { "properties": { "status": { "const": "confirmed" } }, "required": ["status"] },
+              "then": {
+                "required": ["testReference", "environment", "repeatable"],
+                "properties": {
+                  "evidence": {
+                    "contains": { "properties": { "kind": { "const": "test_observation" } }, "required": ["kind"] }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "patch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string", "minLength": 1 },
+        "fixedVersion": { "type": "string", "minLength": 1 },
+        "regressionTestReference": { "type": "string", "minLength": 1 }
+      }
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "$defs": {
+    "evidenceList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "summary"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["static_analysis", "test_observation", "dependency_metadata", "manual_review", "other"]
+        },
+        "summary": { "type": "string", "minLength": 1 },
+        "artifactDigest": { "type": "string", "pattern": "^sha256:[a-fA-F0-9]{64}$" },
+        "artifactReference": { "type": "string", "minLength": 1 },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

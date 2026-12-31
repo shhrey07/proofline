@@ -80,6 +80,7 @@ def _match_status(affected: dict[str, Any], pinned_version: str) -> str:
     if not isinstance(versions, list) or not isinstance(ranges, list):
         return "unknown"
     saw_unparseable_version = False
+    exact_match = False
     for affected_version in versions:
         if not isinstance(affected_version, str):
             saw_unparseable_version = True
@@ -88,9 +89,49 @@ def _match_status(affected: dict[str, Any], pinned_version: str) -> str:
         if parsed is None:
             saw_unparseable_version = True
         elif parsed == Version(pinned_version):
-            return "matched"
-    if ranges or saw_unparseable_version:
+            exact_match = True
+    if saw_unparseable_version:
         return "unknown"
+    if exact_match:
+        return "matched"
+    pinned = Version(pinned_version)
+    for r in ranges:
+        if not isinstance(r, dict):
+            return "unknown"
+        if r.get("type") != "ECOSYSTEM":
+            return "unknown"
+        events = r.get("events", [])
+        if not isinstance(events, list):
+            return "unknown"
+        introduced: Version | None = None
+        fixed: Version | None = None
+        for event in events:
+            if not isinstance(event, dict):
+                return "unknown"
+            if "introduced" in event:
+                val = event["introduced"]
+                if isinstance(val, str):
+                    introduced = _version_key(val)
+                    if introduced is None:
+                        return "unknown"
+            if "fixed" in event:
+                val = event["fixed"]
+                if isinstance(val, str):
+                    fixed = _version_key(val)
+                    if fixed is None:
+                        return "unknown"
+        if introduced is not None and fixed is not None:
+            if introduced <= pinned < fixed:
+                return "matched"
+            return "not_affected"
+        if introduced is not None:
+            if introduced <= pinned:
+                return "matched"
+            return "not_affected"
+        if fixed is not None:
+            if pinned < fixed:
+                return "matched"
+            return "not_affected"
     if versions:
         return "not_affected"
     return "unknown"

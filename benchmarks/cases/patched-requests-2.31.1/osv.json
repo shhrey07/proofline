@@ -1,0 +1,29 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-j8x4-vx7q-pj96",
+      "affected": [
+        {
+          "package": {
+            "ecosystem": "PyPI",
+            "name": "requests"
+          },
+          "versions": ["2.31.0"],
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.30.0"
+                },
+                {
+                  "fixed": "2.31.1"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

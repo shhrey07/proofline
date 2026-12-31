@@ -1,0 +1,16 @@
+{
+  "vulns": [
+    {
+      "id": "EXAMPLE-UNKNOWN-VERSION",
+      "affected": [
+        {
+          "package": {
+            "ecosystem": "PyPI",
+            "name": "example-lib"
+          },
+          "versions": ["1.2.3", "not-a-version"]
+        }
+      ]
+    }
+  ]
+}

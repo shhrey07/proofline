@@ -66,6 +66,44 @@ def test_match_exact_version() -> None:
         assert records[0]["assessment"]["verification"]["status"] == "not_attempted"
 
 
+def test_match_with_poetry_lock() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        lock = Path(tmp) / "poetry.lock"
+        osv = Path(tmp) / "osv.json"
+
+        _write_temp(
+            lock,
+            """
+[[package]]
+name = "example-lib"
+version = "1.2.3"
+""",
+        )
+        _write_temp(
+            osv,
+            json.dumps(
+                {
+                    "vulns": [
+                        {
+                            "id": "EXAMPLE-007",
+                            "affected": [
+                                {
+                                    "package": {"ecosystem": "PyPI", "name": "example-lib"},
+                                    "versions": ["1.2.3"],
+                                }
+                            ],
+                        }
+                    ]
+                }
+            ),
+        )
+
+        records = match_osv(lock, osv)
+        assert len(records) == 1
+        assert records[0]["subject"]["version"] == "1.2.3"
+        assert records[0]["assessment"]["dependencyMatch"] == "matched"
+
+
 def test_match_not_affected_version() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         req = Path(tmp) / "requirements.txt"

@@ -1,0 +1,25 @@
+{
+  "vulns": [
+    {
+      "id": "EXAMPLE-UNKNOWN-RANGE",
+      "affected": [
+        {
+          "package": {
+            "ecosystem": "PyPI",
+            "name": "example-lib"
+          },
+          "ranges": [
+            {
+              "type": "GIT",
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

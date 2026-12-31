@@ -14,6 +14,7 @@ from typing import Any
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
+from .lockfiles import read_lock_file
 
 _REQUIREMENT = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)==([^\s;]+)$")
 _RECORD_NAMESPACE = uuid.UUID("d6c267cc-a45a-4f67-af78-9b75f0460b54")
@@ -34,32 +35,8 @@ def _load_json(path: Path) -> Any:
 
 
 def _read_requirements(path: Path) -> dict[str, tuple[str, str]]:
-    """Read pinned PEP 508-free requirements, keyed by normalized name."""
-    packages: dict[str, tuple[str, str]] = {}
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        raise InputError(f"cannot read {path}: {exc}") from exc
-
-    for line_number, raw_line in enumerate(lines, start=1):
-        line = raw_line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        match = _REQUIREMENT.fullmatch(line)
-        if not match:
-            raise InputError(
-                f"{path}:{line_number}: only exact pins like package==1.2.3 are supported"
-            )
-        name, version_text = match.groups()
-        try:
-            version = str(Version(version_text))
-        except InvalidVersion as exc:
-            raise InputError(f"{path}:{line_number}: invalid Python package version") from exc
-        normalized_name = canonicalize_name(name)
-        if normalized_name in packages:
-            raise InputError(f"{path}:{line_number}: duplicate package pin for {name}")
-        packages[normalized_name] = (name, version)
-    return packages
+    """Read packages from a requirements/lock file."""
+    return read_lock_file(path)
 
 
 def _version_key(value: str) -> Version | None:
@@ -214,9 +191,9 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="proofline")
     subparsers = parser.add_subparsers(dest="command", required=True)
     match_parser = subparsers.add_parser(
-        "match", help="match pinned PyPI requirements against local OSV JSON"
+        "match", help="match pinned PyPI requirements/lock file against local OSV JSON"
     )
-    match_parser.add_argument("--requirements", type=Path, required=True)
+    match_parser.add_argument("--lock-file", type=Path, required=True, help="requirements.txt, poetry.lock, uv.lock, pip-tools output, or pip freeze output")
     match_parser.add_argument("--osv", type=Path, required=True)
     match_parser.add_argument("--out", type=Path, required=True)
     return parser
@@ -225,9 +202,9 @@ def _parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = _parser().parse_args()
     try:
-        if args.out.resolve() in {args.requirements.resolve(), args.osv.resolve()}:
+        if args.out.resolve() in {args.lock_file.resolve(), args.osv.resolve()}:
             raise InputError("--out must be different from both input files")
-        records = match_osv(args.requirements, args.osv)
+        records = match_osv(args.lock_file, args.osv)
         lines = (json.dumps(record, separators=(",", ":")) for record in records)
         args.out.write_text("\n".join(lines) + ("\n" if records else ""), encoding="utf-8")
     except (InputError, OSError) as exc:

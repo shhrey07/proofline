@@ -14,14 +14,14 @@ No reachability engine, exploit runner, or accuracy claim exists yet.
 
 ## First command
 
-Install the project in a Python 3.10+ environment, then match pinned PyPI requirements against a locally supplied OSV JSON document:
+Install the project in a Python 3.10+ environment, then match a lock file against a locally supplied OSV JSON document:
 
 ```bash
 python -m pip install -e .
-proofline match --requirements examples/requirements.txt --osv examples/osv.json --out findings.jsonl
+proofline match --lock-file examples/requirements.txt --osv examples/osv.json --out findings.jsonl
 ```
 
-Input requirements must use exact pins such as `example-lib==1.2.3`. The OSV document must contain a `vulns` array. Output is newline-delimited OVF: each line is one record that can be validated against the OVF schema. OSV version ranges that the prototype does not interpret are reported as `unknown`; reachability is always `not_assessed` and verification is always `not_attempted`.
+Supported lock file formats: `requirements.txt` (exact pins), `poetry.lock`, `uv.lock`, pip-tools output, and pip freeze output. The OSV document must contain a `vulns` array. Output is newline-delimited OVF: each line is one record that can be validated against the OVF schema. OSV version ranges are interpreted for simple `introduced`/`fixed` ranges; unsupported range formats are reported as `unknown`. Reachability is always `not_assessed` and verification is always `not_attempted`.
 
 ## Core rule
 
